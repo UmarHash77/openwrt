@@ -1,5 +1,21 @@
 # SPDX-License-Identifier: GPL-2.0
 
+# The SR1041Y keeps its MAC addresses in a UCI-like file:
+#	config key 'brmac'
+#		option value '00:11:22:33:44:55'
+get_mac_sr1041y() {
+	local conffile="/tmp/factory/factory_conf"
+
+	[ -f "$conffile" ] || return 1
+	macaddr_canonicalize "$(awk -v key="'$1'" '
+		$1 == "config" { found = ($3 == key) }
+		found && $1 == "option" && $2 == "value" {
+			gsub("\047", "", $3)
+			print $3
+			exit
+		}' "$conffile")"
+}
+
 get_mac_gs3101() {
 	local part_name="romfile"
 	local idx;

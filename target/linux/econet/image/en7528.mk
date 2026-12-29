@@ -30,6 +30,23 @@ define Device/dasan_h660gm-a-generic
 endef
 TARGET_DEVICES += dasan_h660gm-a-generic
 
+define Device/fiberhome_sr1041y
+  DEVICE_VENDOR := FiberHome
+  DEVICE_MODEL := SR1041Y
+  DEVICE_DTS := en7528_fiberhome_sr1041y
+  # the bootloader reads at most 42 LEBs of the kernel volume
+  KERNEL_SIZE := 5208k
+  TRX_LOADADDR := 0x80002000
+  KERNEL := kernel-bin | append-dtb | tclinux-free-bootbase-jump | lzma | \
+    kernel-trx
+  KERNEL_INITRAMFS := kernel-bin | append-dtb
+  IMAGES := sysupgrade.bin
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
+  DEVICE_PACKAGES := kmod-usb3 kmod-usb-ledtrig-usbport kmod-mt7915e \
+    kmod-mt7915-firmware
+endef
+TARGET_DEVICES += fiberhome_sr1041y
+
 define Device/jiofiber_en7528
   $(call Device/tclinux-ubi)
   DEVICE_VENDOR := JioFiber

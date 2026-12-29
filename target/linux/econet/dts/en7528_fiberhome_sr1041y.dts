@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/dts-v1/;
+
+#include "en7528.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "FiberHome SR1041Y";
+	compatible = "fiberhome,sr1041y", "econet,en7528";
+
+	aliases {
+		led-boot = &led_power;
+		led-failsafe = &led_power;
+		led-running = &led_power;
+		led-upgrade = &led_power;
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x10000000>;
+	};
+
+	chosen {
+		stdout-path = "/serial@1fbf0000:115200";
+		linux,usable-memory-range = <0x00020000 0x0ffe0000>;
+	};
+
+	/* only GPIO0-GPIO15 can raise an interrupt, both buttons need polling */
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <100>;
+
+		key-reset {
+			label = "reset";
+			gpios = <&pinctrl 20 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+		};
+
+		key-wps {
+			label = "wps";
+			gpios = <&pinctrl 30 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_WPS_BUTTON>;
+		};
+	};
+
+	/* The Wi-Fi LEDs are driven by the MT7915 */
+	leds {
+		compatible = "gpio-leds";
+
+		led_power: led-power {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&pinctrl 26 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		led-internet {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WAN;
+			gpios = <&pinctrl 27 GPIO_ACTIVE_LOW>;
+		};
+
+		led-wps {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WPS;
+			gpios = <&pinctrl 24 GPIO_ACTIVE_LOW>;
+		};
+
+		led-usb {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_USB;
+			gpios = <&pinctrl 28 GPIO_ACTIVE_LOW>;
+		};
+	};
+};
+
+&usb {
+	status = "okay";
+};
+
+/*
+ * A single MT7915 in DBDC mode serves both bands. Its main interface is on
+ * pcie1. The second one (HIF2) is wired to pcie0, but the SoC resets as soon
+ * as mt7915e binds to it, so pcie0 stays disabled.
+ */
+&pcie1 {
+	status = "okay";
+};
+
+&slot1 {
+	status = "okay";
+
+	/* calibration data: see /etc/hotplug.d/firmware/11-mt76-caldata */
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+	};
+};
+
+&gmac0 {
+	status = "okay";
+};
+
+&switch {
+	status = "okay";
+};
+
+&gsw_port1 {
+	label = "wan";
+	status = "okay";
+};
+
+&gsw_port2 {
+	label = "lan1";
+	status = "okay";
+};
+
+&gsw_port3 {
+	label = "lan2";
+	status = "okay";
+};
+
+&gsw_port4 {
+	label = "lan3";
+	status = "okay";
+};
+
+&nand {
+	status = "okay";
+	econet,bmt;
+	econet,bbt-table-size = <250>;
+
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "boot";
+			reg = <0x0 0x200000>;
+			read-only;
+		};
+
+		/* Stock firmware. Its UBI also holds the boot flag. */
+		partition@200000 {
+			label = "KernelA";
+			reg = <0x200000 0x2800000>;
+		};
+
+		/*
+		 * OpenWrt. The bootloader loads the kernel from the UBI volume
+		 * with ID 0.
+		 */
+		partition@2a00000 {
+			compatible = "linux,ubi";
+			label = "KernelB";
+			reg = <0x2a00000 0x2800000>;
+		};
+
+		/*
+		 * MAC addresses and Wi-Fi calibration, as files in the UBIFS
+		 * volume "factory".
+		 */
+		partition@5200000 {
+			compatible = "linux,ubi";
+			label = "config";
+			reg = <0x5200000 0x2300000>;
+			read-only;
+		};
+	};
+};

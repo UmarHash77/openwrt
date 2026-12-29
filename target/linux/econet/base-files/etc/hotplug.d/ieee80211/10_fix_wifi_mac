@@ -14,6 +14,10 @@ chinamobile,gs3101)
 	mac=$(get_mac_gs3101)
 	[ -n "$mac" ] && echo "$(macaddr_add $mac 2)" > /sys${DEVPATH}/macaddress
 	;;
+fiberhome,sr1041y)
+	mac=$(get_mac_sr1041y brmac)
+	[ -n "$mac" ] && echo "$(macaddr_add $mac $((PHYNBR + 2)))" > /sys${DEVPATH}/macaddress
+	;;
 huawei,hg2821t-u)
 	conffile="/tmp/configuration_a/factory.conf"
 	[ "$PHYNBR" -eq 0 ] && get_mac_ascii "$conffile" APMAC_5G > /sys${DEVPATH}/macaddress

@@ -1,0 +1,17 @@
+#!/bin/sh
+
+[ -e /lib/firmware/$FIRMWARE ] && exit 0
+
+. /lib/functions/caldata.sh
+
+board=$(board_name)
+
+case "$FIRMWARE" in
+"mediatek/mt7915_eeprom_dbdc.bin")
+	case "$board" in
+	fiberhome,sr1041y)
+		caldata_from_file /tmp/factory/wlan/RT30xxEEPROM_5.bin 0x0 0xe00
+		;;
+	esac
+	;;
+esac

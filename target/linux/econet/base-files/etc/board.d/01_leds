@@ -24,6 +24,10 @@ dasan,h660gm-a-generic)
 	ucidef_set_led_netdev "lan3-amber" "lan3" "amber:lan-3" "lan3" "link_10 link_100 tx rx"
 	ucidef_set_led_netdev "lan4-amber" "lan4" "amber:lan-4" "lan4" "link_10 link_100 tx rx"
 	;;
+fiberhome,sr1041y)
+	ucidef_set_led_netdev "wan" "WAN" "green:wan" "wan"
+	ucidef_set_led_usbport "usb" "USB" "green:usb" "usb1-port1" "usb1-port2" "usb2-port1"
+	;;
 jiofiber,jcow407|\
 jiofiber,jcow414)
 	ucidef_set_led_netdev "lan1-amber" "lan1" "mt7530-0:09:amber:lan-1" "lan1" "link"

@@ -7,8 +7,26 @@ preinit_mount_factory_data() {
 	mount -o ro,noatime -t jffs2 "$mtd_path" "/tmp/$1"
 }
 
+# For a UBI partition the kernel attaches itself (compatible = "linux,ubi")
+preinit_mount_factory_ubifs() {
+	local mtdnum=$(find_mtd_index "$1")
+	local ubidev
+
+	[ -n "$mtdnum" ] || return
+
+	for ubidev in /sys/class/ubi/ubi*; do
+		[ "$(cat "$ubidev/mtd_num" 2>/dev/null)" = "$mtdnum" ] || continue
+		mkdir -p "/tmp/$2"
+		mount -o ro,noatime -t ubifs "${ubidev##*/}:$2" "/tmp/$2"
+		return
+	done
+}
+
 preinit_mount_factory_partitions() {
 	case $(board_name) in
+	fiberhome,sr1041y)
+		preinit_mount_factory_ubifs config factory
+		;;
 	huawei,hg2821t-u)
 		preinit_mount_factory_data configuration_a
 		;;

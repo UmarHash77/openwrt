@@ -100,8 +100,66 @@ switch() {
     check
 }
 
+# FiberHome SR1041Y: the flag is a 16 byte record, stored twice, in the UBI
+# volumes 3 and 4 of bank A. Byte 0 is the bank, bytes 12-15 are a CRC.
+sr1041y_flag() {
+    local code_factory=000000000000000000000000842a3990
+    local code_openwrt=0100000000000000000000001f8f75ff
+    local ubidev volA volB code vol attached=
+
+    . /lib/upgrade/nand.sh
+
+    ubidev=$(nand_find_ubi KernelA) || true
+    if [ -z "$ubidev" ]; then
+        ubiattach -m "$(find_mtd_index KernelA)" >/dev/null
+        attached=1
+        ubidev=$(nand_find_ubi KernelA) || true
+    fi
+    volA=$(nand_find_volume "$ubidev" ubi_flagA) || true
+    volB=$(nand_find_volume "$ubidev" ubi_flagB) || true
+
+    # Both or neither, the bootloader uses the second one as a fallback
+    if [ "$volA" != "${ubidev}_3" ] || [ "$volB" != "${ubidev}_4" ] || \
+       [ ! -c "/dev/$volA" ] || [ ! -c "/dev/$volB" ]; then
+        echo "Boot flag volumes not found"
+        [ -z "$attached" ] || ubidetach -d "${ubidev#ubi}"
+        exit 1
+    fi
+
+    case "$1" in
+    factory) code=$code_factory ;;
+    openwrt) code=$code_openwrt ;;
+    *) code= ;;
+    esac
+
+    if [ -n "$code" ]; then
+        echo "Switching boot flag to $1"
+        file=$(mktemp)
+        echo "$code" | from_hex > "$file"
+        for vol in "$volA" "$volB"; do
+            ubiupdatevol "/dev/$vol" "$file" || echo "Failed to write $vol"
+        done
+        rm "$file"
+    fi
+
+    for vol in "$volA" "$volB"; do
+        case "$(head -c 16 "/dev/$vol" | to_hex)" in
+        "$code_openwrt") echo "$vol: boot flag set to OS B (OpenWrt)" ;;
+        "$code_factory") echo "$vol: boot flag set to OS A (Factory)" ;;
+        *) echo "$vol: boot flag unknown" ;;
+        esac
+    done
+
+    [ -z "$attached" ] || ubidetach -d "${ubidev#ubi}"
+}
+
 main() {
     case "$(board_name)" in
+    fiberhome,sr1041y)
+        [ -n "$1" ] || echo "Usage: $0 factory|openwrt  # Change boot flag to Factory OS or OpenWrt"
+        sr1041y_flag "$1"
+        exit 0
+        ;;
     tplink,archer-vr1200v-v2)
         # 03fe0000
         part=$(part_named '"reserve"')
