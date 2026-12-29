@@ -37,6 +37,9 @@ jobs:
             echo CONFIG_PACKAGE_pihole-ftl=y
             echo CONFIG_PACKAGE_pihole-web=y
             echo CONFIG_PACKAGE_alphawrt-pihole=y
+            # OpenSSL needs it, and it's only in the per-target feed, which this
+            # target doesn't have. Without it, unbound can't be installed.
+            echo CONFIG_PACKAGE_libatomic=y
             # Kernel modules can't be installed later from OpenWrt's servers:
             # they have none for this target
             for m in tun wireguard sched-cake ifb usb-net-rndis \
@@ -47,7 +50,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install luci
           make defconfig
-          for p in luci pihole-ftl pihole-web alphawrt-pihole kmod-tun \
+          for p in luci pihole-ftl pihole-web alphawrt-pihole libatomic kmod-tun \
               kmod-wireguard kmod-usb-net-ipheth; do
             grep -q "^CONFIG_PACKAGE_$p=y" .config || { echo "$p dropped"; exit 1; }
           done
