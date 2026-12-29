@@ -1,0 +1,13 @@
+#!/bin/sh
+
+# OpenWrt publishes no kernel modules for this target
+sed -i '/\/targets\/econet\//d' /etc/apk/repositories.d/distfeeds.list
+
+# The Ethernet driver has no hardware NAT, software flow offloading saves
+# about a third of the CPU time. Keep the user's choice after an upgrade.
+[ -n "$(uci -q get firewall.@defaults[0].flow_offloading)" ] || {
+	uci -q set firewall.@defaults[0].flow_offloading=1
+	uci -q commit firewall
+}
+
+exit 0
