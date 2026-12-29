@@ -47,6 +47,15 @@ define Device/fiberhome_sr1041y
 endef
 TARGET_DEVICES += fiberhome_sr1041y
 
+# RAM boot test, initramfs only: the whole flash is read-only
+define Device/fiberhome_sr1041y-ramtest
+  $(Device/fiberhome_sr1041y)
+  DEVICE_VARIANT := RAM test
+  DEVICE_DTS := en7528_fiberhome_sr1041y-ramtest
+  IMAGES :=
+endef
+TARGET_DEVICES += fiberhome_sr1041y-ramtest
+
 define Device/jiofiber_en7528
   $(call Device/tclinux-ubi)
   DEVICE_VENDOR := JioFiber

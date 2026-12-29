@@ -1,0 +1,64 @@
+name: SR1041Y
+
+# ramtest: small initramfs with the whole flash read-only, for a RAM boot
+# full:    LuCI and a sysupgrade image, only when started by hand
+on:
+  push:
+    branches: [sr1041y-ci]
+  workflow_dispatch:
+    inputs:
+      flavour:
+        type: choice
+        options: [ramtest, full]
+        default: ramtest
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      FLAVOUR: ${{ inputs.flavour || 'ramtest' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 50
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk \
+            gettext git libncurses-dev libssl-dev python3-setuptools rsync \
+            swig unzip zlib1g-dev file wget zstd
+      - name: Configure
+        run: |
+          {
+            echo CONFIG_TARGET_econet=y
+            echo CONFIG_TARGET_econet_en7528=y
+            echo CONFIG_TARGET_ROOTFS_INITRAMFS=y
+            echo CONFIG_PACKAGE_ethtool=y
+            echo CONFIG_PACKAGE_iperf3=y
+            if [ "$FLAVOUR" = full ]; then
+              echo CONFIG_TARGET_econet_en7528_DEVICE_fiberhome_sr1041y=y
+              echo CONFIG_PACKAGE_luci=y
+            else
+              echo CONFIG_TARGET_econet_en7528_DEVICE_fiberhome_sr1041y-ramtest=y
+            fi
+          } > .config
+          ./scripts/feeds update -a
+          ./scripts/feeds install luci iperf3
+          make defconfig
+          grep -q "^CONFIG_PACKAGE_iperf3=y" .config
+          grep -q "^CONFIG_TARGET_econet_en7528_DEVICE_fiberhome_sr1041y" .config
+      - name: Download sources
+        run: make download -j8 || make download -j1 V=s
+      - name: Build
+        run: make -j"$(nproc)" || make -j1 V=s
+      - name: Checksums
+        run: cd bin/targets/econet/en7528 && ls -l && sha256sum -- *sr1041y* | tee SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sr1041y-${{ env.FLAVOUR }}
+          path: bin/targets/econet/en7528/
+          if-no-files-found: error

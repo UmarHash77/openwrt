@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/* RAM boot test: same as the SR1041Y, but no partition can be written */
+#include "en7528_fiberhome_sr1041y.dts"
+
+&nand {
+	partitions {
+		partition@200000 {
+			read-only;
+		};
+
+		partition@2a00000 {
+			read-only;
+		};
+	};
+};
