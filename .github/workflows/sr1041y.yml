@@ -1,6 +1,6 @@
 name: SR1041Y
 
-# LuCI, Pi-hole and a sysupgrade image. The RAM boot test image is built by
+# LuCI and a sysupgrade image. The RAM boot test image is built by
 # the sr1041y-ci branch.
 on:
   push:
@@ -34,9 +34,6 @@ jobs:
             echo CONFIG_TARGET_ROOTFS_INITRAMFS=y
             echo CONFIG_TARGET_econet_en7528_DEVICE_fiberhome_sr1041y=y
             echo CONFIG_PACKAGE_luci=y
-            echo CONFIG_PACKAGE_pihole-ftl=y
-            echo CONFIG_PACKAGE_pihole-web=y
-            echo CONFIG_PACKAGE_alphawrt-pihole=y
             # OpenSSL needs it, and it's only in the per-target feed, which this
             # target doesn't have. Without it, unbound can't be installed.
             echo CONFIG_PACKAGE_libatomic=y
@@ -50,7 +47,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install luci
           make defconfig
-          for p in luci pihole-ftl pihole-web alphawrt-pihole libatomic kmod-tun \
+          for p in luci libatomic kmod-tun \
               kmod-wireguard kmod-usb-net-ipheth; do
             grep -q "^CONFIG_PACKAGE_$p=y" .config || { echo "$p dropped"; exit 1; }
           done
