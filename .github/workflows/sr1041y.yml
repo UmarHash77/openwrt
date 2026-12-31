@@ -37,10 +37,14 @@ jobs:
             # OpenSSL needs it, and it's only in the per-target feed, which this
             # target doesn't have. Without it, unbound can't be installed.
             echo CONFIG_PACKAGE_libatomic=y
+            # Mounts USB drives
+            echo CONFIG_PACKAGE_block-mount=y
             # Kernel modules can't be installed later from OpenWrt's servers:
             # they have none for this target
             for m in tun wireguard sched-cake ifb usb-net-rndis \
-                usb-net-cdc-ncm usb-net-ipheth; do
+                usb-net-cdc-ncm usb-net-ipheth \
+                usb-storage usb-storage-uas fs-exfat fs-vfat fs-ext4 \
+                fs-ntfs3 nls-utf8 fs-ksmbd; do
               echo "CONFIG_PACKAGE_kmod-$m=y"
             done
           } > .config
@@ -48,7 +52,10 @@ jobs:
           ./scripts/feeds install luci
           make defconfig
           for p in luci libatomic kmod-tun \
-              kmod-wireguard kmod-usb-net-ipheth; do
+              kmod-wireguard kmod-usb-net-ipheth block-mount \
+              kmod-usb-storage kmod-usb-storage-uas kmod-fs-exfat \
+              kmod-fs-vfat kmod-fs-ext4 kmod-fs-ntfs3 kmod-nls-utf8 \
+              kmod-fs-ksmbd; do
             grep -q "^CONFIG_PACKAGE_$p=y" .config || { echo "$p dropped"; exit 1; }
           done
           grep -q "^CONFIG_TARGET_econet_en7528_DEVICE_fiberhome_sr1041y" .config
